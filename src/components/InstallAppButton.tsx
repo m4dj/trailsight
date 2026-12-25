@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Download, Share, X, PlusSquare, MoreVertical, Copy, Check } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -120,18 +121,19 @@ export function InstallAppButton() {
         <Download className="h-4 w-4" />
       </button>
 
-      {showGuide && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Namestitev aplikacije na telefon"
-          onClick={() => setShowGuide(false)}
-        >
+      {showGuide &&
+        createPortal(
           <div
-            className="animate-sheet-in w-full max-w-sm rounded-t-3xl border border-[#f4f2ed]/15 bg-[#151b21] p-5 pb-safe text-[#f4f2ed] shadow-2xl sm:rounded-2xl sm:pb-5"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Namestitev aplikacije na telefon"
+            onClick={() => setShowGuide(false)}
           >
+            <div
+              className="animate-sheet-in w-full max-w-sm rounded-t-3xl border border-[#f4f2ed]/15 bg-[#151b21] p-5 pb-safe text-[#f4f2ed] shadow-2xl sm:rounded-2xl sm:pb-5"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-display text-base font-semibold tracking-tight">
                 Namesti TrailSight na telefon
@@ -203,9 +205,10 @@ export function InstallAppButton() {
             >
               Razumem
             </button>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }
