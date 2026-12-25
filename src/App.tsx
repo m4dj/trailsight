@@ -35,6 +35,7 @@ import {
   smoothHeading,
 } from "./utils/geo.ts";
 import { fetchPeaksDirectFromOverpass } from "./utils/overpass.ts";
+import { APP_VERSION } from "./version.ts";
 
 const LOG_STORAGE_KEY = "trailsight_field_log_v1";
 const COMPASS_OFFSET_KEY = "trailsight_compass_offset_v1";
@@ -628,7 +629,7 @@ export default function App() {
           <div className="pointer-events-auto flex items-center gap-3 min-w-0">
             <span className="font-display text-lg font-semibold tracking-tight text-[#f4f2ed] drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] whitespace-nowrap shrink-0">
               TrailSight{" "}
-              <span className="font-sans text-xs font-normal text-[#f4f2ed]/75">
+              <span className="font-sans text-xs font-medium text-[#e5a93c]">
                 by m4dj
               </span>
             </span>
@@ -881,6 +882,10 @@ export default function App() {
             />
           )}
         </div>
+        <div className="flex items-center justify-between border-t border-[#f4f2ed]/8 px-4 py-2 text-[10px] text-[#7c8794]">
+          <span>TrailSight <span className="text-[#e5a93c]">by m4dj</span></span>
+          <span className="font-mono tabular-nums">v{APP_VERSION}</span>
+        </div>
       </aside>
 
       {/* Mobile slide-up drawer for peaks list & field log */}
@@ -956,6 +961,10 @@ export default function App() {
                   onDeleteEntry={(id) => setSavedLog((prev) => prev.filter((e) => e.id !== id))}
                 />
               )}
+            </div>
+            <div className="flex items-center justify-between border-t border-[#f4f2ed]/8 px-4 py-2 pb-safe text-[10px] text-[#7c8794]">
+              <span>TrailSight <span className="text-[#e5a93c]">by m4dj</span></span>
+              <span className="font-mono tabular-nums">v{APP_VERSION}</span>
             </div>
           </div>
         </div>

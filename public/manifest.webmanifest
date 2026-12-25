@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "TrailSight by m4dj",
+  "short_name": "TrailSight",
+  "description": "AR kamera z GPS in kompasom za prepoznavo vrhov v daljavi ter AI prepoznavo rastlin in narave na terenu.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0e1216",
+  "background_color": "#0e1216",
+  "lang": "sl",
+  "icons": [
+    {
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

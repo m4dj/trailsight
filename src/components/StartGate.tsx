@@ -1,5 +1,6 @@
 import { Camera, Compass, Upload } from "lucide-react";
 import panoramaImg from "../assets/images/julian_alps_horizon_1798198396455.jpg";
+import { APP_VERSION } from "../version.ts";
 
 interface StartGateProps {
   onStartLive: () => void;
@@ -32,7 +33,7 @@ export function StartGate({
       <header className="relative z-10 flex items-center justify-between px-6 pt-safe md:px-10 md:pt-7">
         <span className="font-display text-xl font-semibold tracking-tight text-[#f4f2ed] whitespace-nowrap shrink-0">
           TrailSight{" "}
-          <span className="font-sans text-xs font-normal text-[#f4f2ed]/70">
+          <span className="font-sans text-xs font-medium text-[#e5a93c]">
             by m4dj
           </span>
         </span>
@@ -68,7 +69,7 @@ export function StartGate({
               className="inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-[#e5a93c] px-6 py-3 text-sm font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.98] disabled:opacity-70 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Camera className="h-4.5 w-4.5" />
-              <span>{isStarting ? "Zaganjam kamero..." : "Začni kamero in GPS"}</span>
+              <span>{isStarting ? "Zaganjam kamero..." : "Zaženi kamero in GPS"}</span>
             </button>
 
             <button
@@ -90,9 +91,14 @@ export function StartGate({
             </button>
           </div>
 
-          <p className="mt-5 text-xs text-[#f4f2ed]/60">
-            Brskalnik zahteva enkraten klik za dostop do kamere, lokacije in kompasa (na iOS tudi potrditev senzorjev gibanja).
-          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-[#f4f2ed]/60">
+            <p>
+              Brskalnik zahteva enkraten klik za dostop do kamere, lokacije in kompasa (na iOS tudi potrditev senzorjev gibanja).
+            </p>
+            <span className="font-mono text-[10px] text-[#f4f2ed]/45 tabular-nums whitespace-nowrap shrink-0">
+              v{APP_VERSION}
+            </span>
+          </div>
         </div>
       </main>
     </div>
