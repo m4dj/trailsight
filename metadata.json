@@ -1,0 +1,6 @@
+{
+  "name": "Razgled",
+  "description": "AR kamera z GPS in kompasom za prepoznavo vrhov v daljavi ter AI prepoznavo rastlin in narave na terenu.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

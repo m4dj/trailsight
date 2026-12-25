@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #0e1216;
+  --bg-surface: #151b21;
+  --bg-elevated: #1c242c;
+  --border-subtle: rgba(244, 242, 237, 0.11);
+  --text-primary: #f4f2ed;
+  --text-secondary: #a8b2bd;
+  --accent-amber: #e5a93c;
+  --accent-pine: #4aa376;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Custom sleek scrollbar for desktop side panels and modals */
+.alpine-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.alpine-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.alpine-scroll::-webkit-scrollbar-thumb {
+  background: rgba(244, 242, 237, 0.16);
+  border-radius: 9999px;
+}
+
+.alpine-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 242, 237, 0.28);
+}
+
+/* Range slider styling for compass offset */
+input[type="range"].alpine-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: rgba(244, 242, 237, 0.18);
+  border-radius: 9999px;
+  outline: none;
+}
+
+input[type="range"].alpine-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--accent-amber);
+  border: 2px solid #0e1216;
+  cursor: pointer;
+}
+
+input[type="range"].alpine-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--accent-amber);
+  border: 2px solid #0e1216;
+  cursor: pointer;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-in {
+  animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-in {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
