@@ -1,22 +1,52 @@
 import { useEffect, useState } from "react";
-import { Download, Share, X, PlusSquare, MoreVertical } from "lucide-react";
+import { Download, Share, X, PlusSquare, MoreVertical, Copy, Check } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
+const PWA_SESSION_KEY = "trailsight_launched_as_pwa";
+
 export function InstallAppButton() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [isOwnStandalone, setIsOwnStandalone] = useState(false);
+  const [isForeignStandalone, setIsForeignStandalone] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    const standalone =
+    const inStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsInstalled(standalone);
+
+    const params = new URLSearchParams(window.location.search);
+    const launchedViaOwnManifest = params.get("source") === "pwa";
+    if (launchedViaOwnManifest) {
+      try {
+        sessionStorage.setItem(PWA_SESSION_KEY, "1");
+      } catch {
+        // Ignore sessionStorage errors
+      }
+    }
+
+    let inOwnSession = launchedViaOwnManifest;
+    try {
+      if (sessionStorage.getItem(PWA_SESSION_KEY) === "1") {
+        inOwnSession = true;
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
+
+    // Hide only when launched specifically as the TrailSight standalone app,
+    // NOT when opened from another installed app on the same domain (e.g. m4dj.github.io/zbirka/).
+    if (inStandalone && inOwnSession) {
+      setIsOwnStandalone(true);
+    } else if (inStandalone) {
+      setIsForeignStandalone(true);
+    }
 
     const ua = window.navigator.userAgent.toLowerCase();
     setIsIOS(/iphone|ipad|ipod/.test(ua));
@@ -27,7 +57,7 @@ export function InstallAppButton() {
     };
 
     const handleInstalled = () => {
-      setIsInstalled(true);
+      setIsOwnStandalone(true);
       setDeferredPrompt(null);
       setShowGuide(false);
     };
@@ -41,7 +71,7 @@ export function InstallAppButton() {
     };
   }, []);
 
-  if (isInstalled) {
+  if (isOwnStandalone) {
     return null;
   }
 
@@ -50,12 +80,32 @@ export function InstallAppButton() {
       await deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === "accepted") {
-        setIsInstalled(true);
+        setIsOwnStandalone(true);
         setDeferredPrompt(null);
       }
       return;
     }
+    setCopied(false);
     setShowGuide(true);
+  };
+
+  const handleCopyLink = async () => {
+    const url = `${window.location.origin}${window.location.pathname}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback if clipboard API blocked inside webview
+      const input = document.createElement("input");
+      input.value = url;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      document.body.removeChild(input);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   return (
@@ -96,7 +146,33 @@ export function InstallAppButton() {
               </button>
             </div>
 
-            {isIOS ? (
+            {isForeignStandalone ? (
+              <div className="mt-4 space-y-3 text-sm text-[#dce1e6]">
+                <p className="leading-relaxed">
+                  Aplikacijo si odprl znotraj druge aplikacije (npr. <strong>Zbirke</strong>), zato brskalnik tukaj ne ponudi samostojne namestitve.
+                </p>
+                <p className="leading-relaxed text-xs text-[#a8b2bd]">
+                  Kopiraj povezavo spodaj, jo prilepi neposredno v <strong>Chrome</strong> ali <strong>Safari</strong> ter tam tapni ikono za namestitev.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#f4f2ed]/15 bg-[#0e1216] px-4 text-xs font-semibold text-[#f4f2ed] transition-colors hover:border-[#e5a93c]/60 cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-4 w-4 text-[#4aa376]" />
+                      <span>Povezava kopirana</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 text-[#e5a93c]" />
+                      <span>Kopiraj povezavo za brskalnik</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : isIOS ? (
               <ol className="mt-4 space-y-3 text-sm text-[#dce1e6]">
                 <li className="flex items-start gap-3">
                   <Share className="mt-0.5 h-4 w-4 shrink-0 text-[#e5a93c]" />
