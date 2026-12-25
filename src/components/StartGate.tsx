@@ -27,8 +27,8 @@ export function StartGate({
         referrerPolicy="no-referrer"
         className="absolute inset-0 h-full w-full object-cover object-center scale-[1.02]"
       />
-      {/* Measured scrim for crisp WCAG AA contrast */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0e1216]/75 via-[#0e1216]/35 to-[#0e1216]/95" />
+      {/* Measured scrim: dark top sky + clear sunlit peaks + dark forest bottom */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0e1216]/78 via-[#0e1216]/8 via-48% to-[#0e1216]/92" />
 
       {/* Minimal top bar */}
       <header className="relative z-10 flex items-center justify-between gap-3 px-5 pt-safe md:px-10 md:pt-7">
@@ -46,26 +46,29 @@ export function StartGate({
         </div>
       </header>
 
-      {/* Main editorial launch block */}
-      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-end px-6 pb-10 md:px-10 md:pb-14">
+      {/* Main editorial launch block: headline in upper sky, open mountain horizon, compact controls below */}
+      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between px-6 pb-8 pt-6 md:px-10 md:pb-12 md:pt-8">
         <div className="max-w-2xl">
-          <p className="mb-3 text-sm font-medium text-[#e5a93c]">
+          <p className="mb-2 text-xs font-medium text-[#e5a93c] sm:text-sm drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
             Gorski razglednik in prepoznava narave
           </p>
-          <h1 className="font-display text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[1.06] tracking-tight text-[#f4f2ed] [text-wrap:balance]">
+          <h1 className="font-display text-[clamp(1.85rem,4.4vw,3.35rem)] font-semibold leading-[1.08] tracking-tight text-[#f4f2ed] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] [text-wrap:balance]">
             Usmeri kamero. Spoznaj vrhove in rastline pred seboj.
           </h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-[#f4f2ed]/80 md:text-lg">
+        </div>
+
+        <div className="max-w-2xl">
+          <p className="max-w-xl text-[13px] leading-relaxed text-[#f4f2ed]/82 sm:text-sm md:text-[15px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
             S pomočjo GPS koordinat in kompasa prikaže imena bližnjih gora, koč in razglednih točk v živo. Za cvetlico, drevo ali gobo pa z enim dotikom dobiš ime in opis.
           </p>
 
           {errorMessage && (
-            <div className="mt-5 rounded-xl border border-amber-400/30 bg-[#0e1216]/85 px-4 py-3 text-sm text-amber-200 backdrop-blur-md">
+            <div className="mt-4 rounded-xl border border-amber-400/30 bg-[#0e1216]/85 px-4 py-3 text-sm text-amber-200 backdrop-blur-md">
               {errorMessage}
             </div>
           )}
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <button
               type="button"
               onClick={onStartLive}
@@ -101,7 +104,7 @@ export function StartGate({
             </button>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-[#f4f2ed]/60">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-[#f4f2ed]/60 sm:text-xs">
             <p>
               Brskalnik zahteva enkraten klik za dostop do kamere, lokacije in kompasa (na iOS tudi potrditev senzorjev gibanja).
             </p>
