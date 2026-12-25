@@ -31,7 +31,7 @@ export function StartGate({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0e1216]/75 via-[#0e1216]/35 to-[#0e1216]/95" />
 
       {/* Minimal top bar */}
-      <header className="relative z-10 flex items-center justify-between px-6 pt-safe md:px-10 md:pt-7">
+      <header className="relative z-10 flex items-center justify-between gap-3 px-5 pt-safe md:px-10 md:pt-7">
         <span className="font-display text-xl font-semibold tracking-tight text-[#f4f2ed] whitespace-nowrap shrink-0">
           TrailSight{" "}
           <span className="font-sans text-xs font-medium text-[#e5a93c]">
@@ -39,7 +39,7 @@ export function StartGate({
           </span>
         </span>
         <div className="flex items-center gap-3 shrink-0">
-          <span className="font-mono text-xs text-[#f4f2ed]/75 tabular-nums whitespace-nowrap shrink-0">
+          <span className="hidden sm:inline font-mono text-xs text-[#f4f2ed]/75 tabular-nums whitespace-nowrap shrink-0">
             AR · GPS · Narava
           </span>
           <InstallAppButton />
