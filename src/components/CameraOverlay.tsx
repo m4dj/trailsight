@@ -3,8 +3,7 @@ import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { Mountain, Home, Eye, Crosshair } from "lucide-react";
 import type { AppMode, EnrichedPeak, PeakKind } from "../types.ts";
 import { angularDiffDeg, cardinalDirectionSl, formatDistanceKm, normalizeDeg } from "../utils/geo.ts";
-
-const PANORAMA_SRC = "/src/assets/images/julian_alps_horizon_1798198396455.jpg";
+import panoramaImg from "../assets/images/julian_alps_horizon_1798198396455.jpg";
 
 interface CameraOverlayProps {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -180,7 +179,7 @@ export function CameraOverlay({
           aria-label="Panoramski predogled Julijskih Alp"
           className="absolute inset-0 h-full w-full bg-cover bg-no-repeat transition-[background-position] duration-75"
           style={{
-            backgroundImage: `url(${PANORAMA_SRC})`,
+            backgroundImage: `url(${panoramaImg})`,
             backgroundSize: "230% auto",
             backgroundPosition: `${previewBgPositionX}% 52%`,
           }}

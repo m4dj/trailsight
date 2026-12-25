@@ -34,9 +34,12 @@ import {
   normalizeDeg,
   smoothHeading,
 } from "./utils/geo.ts";
+import { fetchPeaksDirectFromOverpass } from "./utils/overpass.ts";
 
-const LOG_STORAGE_KEY = "razgled_field_log_v1";
-const COMPASS_OFFSET_KEY = "razgled_compass_offset_v1";
+const LOG_STORAGE_KEY = "trailsight_field_log_v1";
+const COMPASS_OFFSET_KEY = "trailsight_compass_offset_v1";
+const LEGACY_LOG_KEY = "razgled_field_log_v1";
+const LEGACY_COMPASS_KEY = "razgled_compass_offset_v1";
 
 type SideTab = "peaks" | "log";
 
@@ -47,7 +50,8 @@ interface DeviceOrientationEventWithWebkit extends DeviceOrientationEvent {
 
 function loadSavedLog(): SavedDiscovery[] {
   try {
-    const raw = localStorage.getItem(LOG_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(LOG_STORAGE_KEY) ?? localStorage.getItem(LEGACY_LOG_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -58,7 +62,8 @@ function loadSavedLog(): SavedDiscovery[] {
 
 function loadCompassOffset(): number {
   try {
-    const raw = localStorage.getItem(COMPASS_OFFSET_KEY);
+    const raw =
+      localStorage.getItem(COMPASS_OFFSET_KEY) ?? localStorage.getItem(LEGACY_COMPASS_KEY);
     const num = Number(raw);
     return Number.isFinite(num) && num >= -45 && num <= 45 ? num : 0;
   } catch {
@@ -215,17 +220,35 @@ export default function App() {
       setPeaksError(null);
 
       try {
-        const res = await fetch(
-          `/api/peaks?lat=${encodeURIComponent(targetCoords.lat)}&lng=${encodeURIComponent(
-            targetCoords.lng
-          )}&radiusKm=${encodeURIComponent(radius)}`
-        );
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || "Napaka pri nalaganju vrhov.");
+        let loadedPeaks: RawPeak[] | null = null;
+
+        try {
+          const res = await fetch(
+            `/api/peaks?lat=${encodeURIComponent(targetCoords.lat)}&lng=${encodeURIComponent(
+              targetCoords.lng
+            )}&radiusKm=${encodeURIComponent(radius)}`
+          );
+          const contentType = res.headers.get("content-type") || "";
+          if (res.ok && contentType.includes("application/json")) {
+            const data = await res.json();
+            if (Array.isArray(data.peaks)) {
+              loadedPeaks = data.peaks;
+            }
+          }
+        } catch {
+          // Backend proxy unavailable (e.g. static GitHub Pages) — fall back to direct Overpass
         }
-        if (Array.isArray(data.peaks) && data.peaks.length > 0) {
-          setRawPeaks(data.peaks);
+
+        if (loadedPeaks === null) {
+          loadedPeaks = await fetchPeaksDirectFromOverpass(
+            targetCoords.lat,
+            targetCoords.lng,
+            radius
+          );
+        }
+
+        if (loadedPeaks.length > 0) {
+          setRawPeaks(loadedPeaks);
         } else if (isPreviewMode) {
           setRawPeaks(PREVIEW_FALLBACK_PEAKS);
         } else {
@@ -430,6 +453,12 @@ export default function App() {
             lng: coords?.lng,
           }),
         });
+        const contentType = res.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          throw new Error(
+            "AI prepoznava rastlin potrebuje delujoč strežnik (objavi aplikacijo prek AI Studio Publish). Prikaz vrhov z GPS in kompasom pa deluje tudi na GitHub Pages."
+          );
+        }
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error || "Prepoznava slike ni uspela.");

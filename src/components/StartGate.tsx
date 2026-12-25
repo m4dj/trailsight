@@ -1,4 +1,5 @@
 import { Camera, Compass, Upload } from "lucide-react";
+import panoramaImg from "../assets/images/julian_alps_horizon_1798198396455.jpg";
 
 interface StartGateProps {
   onStartLive: () => void;
@@ -7,8 +8,6 @@ interface StartGateProps {
   isStarting: boolean;
   errorMessage: string | null;
 }
-
-const PANORAMA_SRC = "/src/assets/images/julian_alps_horizon_1798198396455.jpg";
 
 export function StartGate({
   onStartLive,
@@ -21,7 +20,7 @@ export function StartGate({
     <div className="relative flex h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#0e1216] text-[#f4f2ed]">
       {/* Full-bleed alpine backdrop */}
       <img
-        src={PANORAMA_SRC}
+        src={panoramaImg}
         alt="Julijske Alpe v jutranji svetlobi"
         referrerPolicy="no-referrer"
         className="absolute inset-0 h-full w-full object-cover object-center scale-[1.02]"
