@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { Mountain, Home, Eye, Crosshair } from "lucide-react";
 import type { AppMode, EnrichedPeak, PeakKind } from "../types.ts";
@@ -46,8 +46,22 @@ export function CameraOverlay({
   onPanHeading,
   pitchDeg,
 }: CameraOverlayProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [containerSize, setContainerSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const dragStateRef = useRef<{ active: boolean; lastX: number }>({ active: false, lastX: 0 });
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
+      setContainerSize({ w: el.clientWidth, h: el.clientHeight });
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button")) return;
@@ -151,8 +165,19 @@ export function CameraOverlay({
     return Math.max(38, Math.min(68, 54 + clampedPitch * 0.7));
   }, [pitchDeg]);
 
+  // Guarantee zero black bars on both portrait phones and wide desktops while keeping smooth panning width
+  const previewBgSize = useMemo(() => {
+    const aspect = 16 / 9;
+    const cw = containerSize.w || 390;
+    const ch = containerSize.h || 844;
+    const bgH = Math.max(ch * 1.02, cw * 1.65 / aspect);
+    const bgW = bgH * aspect;
+    return `${Math.round(bgW)}px ${Math.round(bgH)}px`;
+  }, [containerSize]);
+
   return (
     <div
+      ref={containerRef}
       className={`relative h-full w-full overflow-hidden select-none bg-[#0e1216] ${
         isDragging ? "cursor-grabbing" : "cursor-grab"
       }`}
@@ -180,8 +205,8 @@ export function CameraOverlay({
           className="absolute inset-0 h-full w-full bg-cover bg-no-repeat transition-[background-position] duration-75"
           style={{
             backgroundImage: `url(${panoramaImg})`,
-            backgroundSize: "230% auto",
-            backgroundPosition: `${previewBgPositionX}% 52%`,
+            backgroundSize: previewBgSize,
+            backgroundPosition: `${previewBgPositionX}% 50%`,
           }}
         />
       )}
@@ -335,7 +360,7 @@ export function CameraOverlay({
 
       {/* Subtle hint for dragging in preview mode */}
       {isPreviewMode && mode === "peaks" && (
-        <div className="pointer-events-none absolute bottom-28 left-1/2 z-20 -translate-x-1/2 text-[11px] font-medium text-[#f4f2ed]/70 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] whitespace-nowrap">
+        <div className="pointer-events-none absolute bottom-[calc(4.7rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 text-[11px] font-medium text-[#f4f2ed]/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] whitespace-nowrap">
           Povleci levo ali desno za obračanje razgleda
         </div>
       )}

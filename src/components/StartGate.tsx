@@ -1,6 +1,7 @@
 import { Camera, Compass, Upload } from "lucide-react";
 import panoramaImg from "../assets/images/julian_alps_horizon_1798198396455.jpg";
 import { APP_VERSION } from "../version.ts";
+import { InstallAppButton } from "./InstallAppButton.tsx";
 
 interface StartGateProps {
   onStartLive: () => void;
@@ -37,9 +38,12 @@ export function StartGate({
             by m4dj
           </span>
         </span>
-        <span className="font-mono text-xs text-[#f4f2ed]/75 tabular-nums whitespace-nowrap shrink-0">
-          AR · GPS · Narava
-        </span>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="font-mono text-xs text-[#f4f2ed]/75 tabular-nums whitespace-nowrap shrink-0">
+            AR · GPS · Narava
+          </span>
+          <InstallAppButton />
+        </div>
       </header>
 
       {/* Main editorial launch block */}
@@ -66,27 +70,33 @@ export function StartGate({
               type="button"
               onClick={onStartLive}
               disabled={isStarting}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-[#e5a93c] px-6 py-3 text-sm font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.98] disabled:opacity-70 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[48px] items-center justify-start sm:justify-center gap-3 rounded-xl bg-[#e5a93c] px-5 py-3 text-sm font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.98] disabled:opacity-70 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Camera className="h-4.5 w-4.5" />
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                <Camera className="h-4.5 w-4.5" />
+              </span>
               <span>{isStarting ? "Zaganjam kamero..." : "Zaženi kamero in GPS"}</span>
             </button>
 
             <button
               type="button"
               onClick={onStartPreview}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl border border-[#f4f2ed]/25 bg-[#0e1216]/60 px-5 py-3 text-sm font-medium text-[#f4f2ed] backdrop-blur-md transition-colors duration-150 hover:bg-[#0e1216]/80 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[48px] items-center justify-start sm:justify-center gap-3 rounded-xl border border-[#f4f2ed]/25 bg-[#0e1216]/60 px-5 py-3 text-sm font-medium text-[#f4f2ed] backdrop-blur-md transition-colors duration-150 hover:bg-[#0e1216]/80 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Compass className="h-4.5 w-4.5 text-[#e5a93c]" />
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                <Compass className="h-4.5 w-4.5 text-[#e5a93c]" />
+              </span>
               <span>Predogled (Julijske Alpe)</span>
             </button>
 
             <button
               type="button"
               onClick={onPickPhoto}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-[#f4f2ed]/85 transition-colors duration-150 hover:text-[#f4f2ed] hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[48px] items-center justify-start sm:justify-center gap-3 rounded-xl px-5 sm:px-4 py-3 text-sm font-medium text-[#f4f2ed]/85 transition-colors duration-150 hover:text-[#f4f2ed] hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Upload className="h-4 w-4" />
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                <Upload className="h-4 w-4" />
+              </span>
               <span>Prepoznaj iz slike</span>
             </button>
           </div>
