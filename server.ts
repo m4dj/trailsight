@@ -131,7 +131,57 @@ async function fetchFromOverpass(query: string): Promise<PeakItem[]> {
 
 async function createServer() {
   const app = express();
+  app.set("trust proxy", 1);
   app.use(express.json({ limit: "12mb" }));
+
+  // Allow GitHub Pages frontend (m4dj.github.io) to call backend API securely
+  const allowedOrigins = new Set<string>([
+    "https://m4dj.github.io",
+    "http://localhost:3000",
+  ]);
+  if (process.env.APP_URL) {
+    try {
+      allowedOrigins.add(new URL(process.env.APP_URL).origin);
+    } catch {
+      // Ignore malformed APP_URL
+    }
+  }
+
+  app.use("/api", (req, res, next) => {
+    const origin = req.headers.origin;
+    if (typeof origin === "string" && allowedOrigins.has(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    }
+    if (req.method === "OPTIONS") {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
+
+  // Simple in-memory rate limit for AI identification (20 requests / 10 min per IP)
+  const identifyHits = new Map<string, number[]>();
+  const RATE_WINDOW_MS = 10 * 60 * 1000;
+  const RATE_MAX_REQUESTS = 20;
+
+  function checkIdentifyRateLimit(ip: string): boolean {
+    const now = Date.now();
+    const recent = (identifyHits.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+    if (recent.length >= RATE_MAX_REQUESTS) {
+      identifyHits.set(ip, recent);
+      return false;
+    }
+    recent.push(now);
+    identifyHits.set(ip, recent);
+    if (identifyHits.size > 500) {
+      const oldestKey = identifyHits.keys().next().value;
+      if (oldestKey) identifyHits.delete(oldestKey);
+    }
+    return true;
+  }
 
   // GET /api/peaks?lat=46.37&lng=14.10&radiusKm=35
   app.get("/api/peaks", async (req, res) => {
@@ -184,6 +234,14 @@ out tags body 450;
   // POST /api/identify — AI botanical & nature identification via Gemini Interactions API
   app.post("/api/identify", async (req, res) => {
     try {
+      const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+      if (!checkIdentifyRateLimit(clientIp)) {
+        res.status(429).json({
+          error: "Preveč zahtevkov zapored. Počakaj nekaj minut in poskusi znova.",
+        });
+        return;
+      }
+
       if (!process.env.GEMINI_API_KEY) {
         res.status(500).json({
           error: "Strežniški API ključ za Gemini ni nastavljen (Settings > Secrets).",

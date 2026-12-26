@@ -36,6 +36,7 @@ import {
 } from "./utils/geo.ts";
 import { fetchPeaksDirectFromOverpass } from "./utils/overpass.ts";
 import { APP_VERSION } from "./version.ts";
+import { getApiUrl } from "./config.ts";
 
 const LOG_STORAGE_KEY = "trailsight_field_log_v1";
 const COMPASS_OFFSET_KEY = "trailsight_compass_offset_v1";
@@ -554,7 +555,7 @@ export default function App() {
       setIdentifySavedId(null);
 
       try {
-        const res = await fetch("/api/identify", {
+        const res = await fetch(getApiUrl("/api/identify"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -567,7 +568,7 @@ export default function App() {
         const contentType = res.headers.get("content-type") || "";
         if (!contentType.includes("application/json")) {
           throw new Error(
-            "AI prepoznava rastlin potrebuje delujoč strežnik (objavi aplikacijo prek AI Studio Publish). Prikaz vrhov z GPS in kompasom pa deluje tudi na GitHub Pages."
+            "AI prepoznava še ni povezana z objavljenim strežnikom. Po objavi prek AI Studio Publish prilepi dobljeni naslov v pogovor, da ga vpišem v TrailSight."
           );
         }
         const data = await res.json();
