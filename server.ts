@@ -231,7 +231,7 @@ async function createServer() {
   node["tourism"="alpine_hut"]["name"](around:${Math.min(radiusMeters, 25000)},${lat},${lng});
   node["tourism"="viewpoint"]["name"](around:${Math.min(radiusMeters, 20000)},${lat},${lng});
 );
-out tags body 450;
+out tags body 1200;
 `.trim();
 
     try {

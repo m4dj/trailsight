@@ -323,19 +323,70 @@ export default function App() {
       return typeof legacy === "number" ? legacy : 0;
     };
 
+    const DEG_TO_RAD = Math.PI / 180;
+    const RAD_TO_DEG = 180 / Math.PI;
+
+    const getRearCameraPose = (alphaDeg: number, betaDeg: number, gammaDeg: number) => {
+      const a = alphaDeg * DEG_TO_RAD;
+      const b = betaDeg * DEG_TO_RAD;
+      const g = gammaDeg * DEG_TO_RAD;
+
+      const cA = Math.cos(a);
+      const sA = Math.sin(a);
+      const cB = Math.cos(b);
+      const sB = Math.sin(b);
+      const cG = Math.cos(g);
+      const sG = Math.sin(g);
+
+      // Exact W3C Tait-Bryan Z-X'-Y'' rear camera vector (-Z device axis in ENU world frame).
+      // Completely immune to the 180° alpha flip that occurs at gamma = ±90° in landscape mode.
+      const camEast = -cA * sG - sA * sB * cG;
+      const camNorth = -sA * sG + cA * sB * cG;
+      const camUp = -cB * cG;
+
+      const horizontalLen = Math.hypot(camEast, camNorth);
+      const heading =
+        horizontalLen > 0.15 ? normalizeDeg(Math.atan2(camEast, camNorth) * RAD_TO_DEG) : null;
+      const pitch = Math.asin(Math.max(-1, Math.min(1, camUp))) * RAD_TO_DEG;
+
+      return { heading, pitch };
+    };
+
     const processEvent = (e: DeviceOrientationEventWithWebkit, isAbsoluteSource: boolean) => {
       // Never mix relative and absolute streams — that causes markers to jump wildly
       if (usingAbsolute && !isAbsoluteSource) return;
 
       let heading: number | null = null;
+      let rawPitch: number | null = null;
       const screenAngle = getScreenAngle();
 
+      const hasValidEuler =
+        typeof e.alpha === "number" &&
+        Number.isFinite(e.alpha) &&
+        typeof e.beta === "number" &&
+        Number.isFinite(e.beta) &&
+        typeof e.gamma === "number" &&
+        Number.isFinite(e.gamma);
+
       if (typeof e.webkitCompassHeading === "number" && Number.isFinite(e.webkitCompassHeading)) {
-        heading = e.webkitCompassHeading;
-      } else if (typeof e.alpha === "number" && Number.isFinite(e.alpha)) {
-        if (isAbsoluteSource || e.absolute === true) {
-          heading = normalizeDeg(360 - e.alpha + screenAngle);
+        // iOS Safari: webkitCompassHeading reports hardware top-edge heading (adjust for landscape rotation)
+        if (hasValidEuler) {
+          const pose = getRearCameraPose(e.alpha!, e.beta!, e.gamma!);
+          rawPitch = pose.pitch;
+          // Ignore noisy compass heading when phone is nearly flat face-up/down
+          if (Math.abs(rawPitch) < 81) {
+            heading = normalizeDeg(e.webkitCompassHeading + screenAngle);
+          }
+        } else {
+          heading = normalizeDeg(e.webkitCompassHeading + screenAngle);
         }
+      } else if (hasValidEuler && (isAbsoluteSource || e.absolute === true)) {
+        const pose = getRearCameraPose(e.alpha!, e.beta!, e.gamma!);
+        heading = pose.heading;
+        rawPitch = pose.pitch;
+      } else if (hasValidEuler) {
+        const pose = getRearCameraPose(e.alpha!, e.beta!, e.gamma!);
+        rawPitch = pose.pitch;
       }
 
       if (heading !== null) {
@@ -344,20 +395,6 @@ export default function App() {
         if (Math.abs(angularDiffDeg(heading, targetHeadingRef.current)) > 0.35) {
           targetHeadingRef.current = heading;
         }
-      }
-
-      // Landscape-aware tilt pitch calculation
-      let rawPitch: number | null = null;
-      if (screenAngle === 90 && typeof e.gamma === "number" && Number.isFinite(e.gamma)) {
-        rawPitch = -e.gamma - 90;
-        if (rawPitch < -90) rawPitch += 180;
-        if (rawPitch > 90) rawPitch -= 180;
-      } else if ((screenAngle === -90 || screenAngle === 270) && typeof e.gamma === "number" && Number.isFinite(e.gamma)) {
-        rawPitch = e.gamma - 90;
-        if (rawPitch < -90) rawPitch += 180;
-        if (rawPitch > 90) rawPitch -= 180;
-      } else if (typeof e.beta === "number" && Number.isFinite(e.beta)) {
-        rawPitch = e.beta - 90;
       }
 
       if (rawPitch !== null && Math.abs(rawPitch - targetPitchRef.current) > 0.5) {
