@@ -154,6 +154,7 @@ async function createServer() {
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
       res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      res.setHeader("Access-Control-Expose-Headers", "Retry-After");
     }
     if (req.method === "OPTIONS") {
       res.sendStatus(204);
@@ -167,12 +168,27 @@ async function createServer() {
   const RATE_WINDOW_MS = 10 * 60 * 1000;
   const RATE_MAX_REQUESTS = 20;
 
-  function checkIdentifyRateLimit(ip: string): boolean {
+  function formatWaitTimeSl(seconds: number): string {
+    const safe = Math.max(1, Math.ceil(seconds));
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
+    if (mins > 0 && secs > 0) return `${mins} min ${secs} s`;
+    if (mins > 0) return `${mins} min`;
+    return `${secs} s`;
+  }
+
+  function checkIdentifyRateLimit(ip: string): {
+    allowed: boolean;
+    retryAfterSec: number;
+    remaining: number;
+  } {
     const now = Date.now();
     const recent = (identifyHits.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
     if (recent.length >= RATE_MAX_REQUESTS) {
       identifyHits.set(ip, recent);
-      return false;
+      const oldest = recent[0] ?? now;
+      const retryAfterSec = Math.max(1, Math.ceil((oldest + RATE_WINDOW_MS - now) / 1000));
+      return { allowed: false, retryAfterSec, remaining: 0 };
     }
     recent.push(now);
     identifyHits.set(ip, recent);
@@ -180,7 +196,11 @@ async function createServer() {
       const oldestKey = identifyHits.keys().next().value;
       if (oldestKey) identifyHits.delete(oldestKey);
     }
-    return true;
+    return {
+      allowed: true,
+      retryAfterSec: 0,
+      remaining: Math.max(0, RATE_MAX_REQUESTS - recent.length),
+    };
   }
 
   // GET /api/peaks?lat=46.37&lng=14.10&radiusKm=35
@@ -235,9 +255,15 @@ out tags body 450;
   app.post("/api/identify", async (req, res) => {
     try {
       const clientIp = req.ip || req.socket.remoteAddress || "unknown";
-      if (!checkIdentifyRateLimit(clientIp)) {
+      const rateLimit = checkIdentifyRateLimit(clientIp);
+      if (!rateLimit.allowed) {
+        const waitText = formatWaitTimeSl(rateLimit.retryAfterSec);
+        res.setHeader("Retry-After", String(rateLimit.retryAfterSec));
         res.status(429).json({
-          error: "Preveč zahtevkov zapored. Počakaj nekaj minut in poskusi znova.",
+          error: `Dosegel si omejitev ${RATE_MAX_REQUESTS} prepoznav v 10 minutah. Počakaj še ${waitText} in poskusi znova.`,
+          retryAfterSec: rateLimit.retryAfterSec,
+          limit: RATE_MAX_REQUESTS,
+          windowMinutes: 10,
         });
         return;
       }
@@ -301,7 +327,7 @@ Pri gobah in potencialno strupenih rastlinah bodi vedno izrazito previden glede 
           },
         ],
         generation_config: {
-          thinking_level: "low",
+          thinking_level: "minimal",
         },
         response_format: {
           type: "text",

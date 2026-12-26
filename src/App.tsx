@@ -81,7 +81,7 @@ async function compressImageFile(file: File): Promise<{ dataUrl: string; mimeTyp
       const img = new Image();
       img.onerror = () => reject(new Error("Slika ni veljavna."));
       img.onload = () => {
-        const maxSide = 1024;
+        const maxSide = 800;
         const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
         const w = Math.max(1, Math.round(img.width * scale));
         const h = Math.max(1, Math.round(img.height * scale));
@@ -94,7 +94,7 @@ async function compressImageFile(file: File): Promise<{ dataUrl: string; mimeTyp
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.84), mimeType: "image/jpeg" });
+        resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.78), mimeType: "image/jpeg" });
       };
       img.src = String(reader.result);
     };
@@ -107,7 +107,7 @@ function captureVideoFrame(video: HTMLVideoElement): { dataUrl: string; mimeType
   const vh = video.videoHeight;
   if (!vw || !vh) return null;
 
-  const maxSide = 1024;
+  const maxSide = 800;
   const scale = Math.min(1, maxSide / Math.max(vw, vh));
   const w = Math.max(1, Math.round(vw * scale));
   const h = Math.max(1, Math.round(vh * scale));
@@ -118,7 +118,7 @@ function captureVideoFrame(video: HTMLVideoElement): { dataUrl: string; mimeType
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.drawImage(video, 0, 0, w, h);
-  return { dataUrl: canvas.toDataURL("image/jpeg", 0.85), mimeType: "image/jpeg" };
+  return { dataUrl: canvas.toDataURL("image/jpeg", 0.78), mimeType: "image/jpeg" };
 }
 
 export default function App() {
@@ -166,6 +166,7 @@ export default function App() {
   const [identifyMimeType, setIdentifyMimeType] = useState<string>("image/jpeg");
   const [isIdentifying, setIsIdentifying] = useState(false);
   const [identifyError, setIdentifyError] = useState<string | null>(null);
+  const [identifyRetryAfterSec, setIdentifyRetryAfterSec] = useState<number | null>(null);
   const [identifyResult, setIdentifyResult] = useState<IdentificationResult | null>(null);
   const [identifySavedId, setIdentifySavedId] = useState<string | null>(null);
 
@@ -551,6 +552,7 @@ export default function App() {
       setIdentifyMimeType(mimeType);
       setIsIdentifying(true);
       setIdentifyError(null);
+      setIdentifyRetryAfterSec(null);
       setIdentifyResult(null);
       setIdentifySavedId(null);
 
@@ -573,6 +575,15 @@ export default function App() {
         }
         const data = await res.json();
         if (!res.ok) {
+          if (res.status === 429) {
+            const rawRetry =
+              typeof data.retryAfterSec === "number"
+                ? data.retryAfterSec
+                : Number(res.headers.get("Retry-After"));
+            if (Number.isFinite(rawRetry) && rawRetry > 0) {
+              setIdentifyRetryAfterSec(Math.ceil(rawRetry));
+            }
+          }
           throw new Error(data.error || "Prepoznava slike ni uspela.");
         }
         setIdentifyResult(data.result as IdentificationResult);
@@ -612,6 +623,7 @@ export default function App() {
       runIdentification(dataUrl, mimeType);
     } catch (err) {
       setIdentifyOpen(true);
+      setIdentifyRetryAfterSec(null);
       setIdentifyError(err instanceof Error ? err.message : "Slike ni bilo mogoče naložiti.");
     }
   };
@@ -671,6 +683,7 @@ export default function App() {
       setIdentifyImageUrl(entry.imageDataUrl ?? null);
       setIdentifyResult(entry.natureResult);
       setIdentifyError(null);
+      setIdentifyRetryAfterSec(null);
       setIsIdentifying(false);
       setIdentifySavedId(entry.id);
       setIdentifyOpen(true);
@@ -1128,6 +1141,7 @@ export default function App() {
           imageDataUrl={identifyImageUrl}
           isLoading={isIdentifying}
           error={identifyError}
+          retryAfterSec={identifyRetryAfterSec}
           result={identifyResult}
           isSaved={identifySavedId !== null}
           onSave={handleSaveIdentification}
