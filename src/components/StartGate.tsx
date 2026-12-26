@@ -2,6 +2,7 @@ import { Camera, Compass, Upload } from "lucide-react";
 import panoramaImg from "../assets/images/julian_alps_horizon_1798198396455.jpg";
 import { APP_VERSION } from "../version.ts";
 import { InstallAppButton } from "./InstallAppButton.tsx";
+import { ShimmerBrand } from "./ShimmerBrand.tsx";
 
 interface StartGateProps {
   onStartLive: () => void;
@@ -32,12 +33,7 @@ export function StartGate({
 
       {/* Minimal top bar */}
       <header className="relative z-10 flex items-center justify-between gap-3 px-5 pt-safe md:px-10 md:pt-7">
-        <span className="font-display text-xl font-semibold tracking-tight whitespace-nowrap shrink-0 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
-          <span className="title-shimmer-main">TrailSight</span>{" "}
-          <span className="font-sans text-xs font-medium title-shimmer-accent">
-            by m4dj
-          </span>
-        </span>
+        <ShimmerBrand className="text-xl" />
         <div className="flex items-center gap-3 shrink-0">
           <span className="hidden sm:inline font-mono text-xs text-[#f4f2ed]/75 tabular-nums whitespace-nowrap shrink-0">
             AR · GPS · Narava
@@ -73,10 +69,12 @@ export function StartGate({
               type="button"
               onClick={onStartLive}
               disabled={isStarting}
-              className="animate-cta-pulse inline-flex min-h-[48px] items-center justify-start sm:justify-center gap-3 rounded-xl border border-[#ffe49e]/75 bg-[#e5a93c] px-5 py-3 text-sm font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.98] disabled:opacity-70 whitespace-nowrap shrink-0 cursor-pointer"
+              className="group animate-cta-pulse inline-flex min-h-[48px] items-center justify-start sm:justify-center gap-3 rounded-xl border border-[#ffe49e]/75 bg-[#e5a93c] pl-2.5 pr-5 py-2 text-sm font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.98] disabled:opacity-70 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                <Camera className="h-4.5 w-4.5" />
+              <span className="holo-camera-ring shrink-0 transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
+                <span className="holo-camera-ring-inner h-7 w-7">
+                  <Camera className="h-4 w-4" />
+                </span>
               </span>
               <span>{isStarting ? "Zaganjam kamero..." : "Zaženi kamero in GPS"}</span>
             </button>

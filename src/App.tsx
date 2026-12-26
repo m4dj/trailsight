@@ -17,6 +17,7 @@ import { CameraOverlay } from "./components/CameraOverlay.tsx";
 import { IdentifyModal } from "./components/IdentifyModal.tsx";
 import { PeaksPanel } from "./components/PeaksPanel.tsx";
 import { FieldLogPanel } from "./components/FieldLogPanel.tsx";
+import { ShimmerBrand } from "./components/ShimmerBrand.tsx";
 import { PREVIEW_FALLBACK_PEAKS, PREVIEW_ORIGIN } from "./data/previewPeaks.ts";
 import type {
   AppMode,
@@ -795,16 +796,7 @@ export default function App() {
           }`}
         >
           <div className="pointer-events-auto flex items-center gap-3 min-w-0">
-            <span
-              className={`font-display font-semibold tracking-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] whitespace-nowrap shrink-0 ${
-                isCompactLandscape ? "text-base" : "text-lg"
-              }`}
-            >
-              <span className="title-shimmer-main">TrailSight</span>{" "}
-              <span className="font-sans text-xs font-medium title-shimmer-accent">
-                by m4dj
-              </span>
-            </span>
+            <ShimmerBrand className={isCompactLandscape ? "text-base" : "text-lg"} />
             <span className="hidden sm:inline text-xs text-[#f4f2ed]/75 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] truncate">
               {isPreviewMode ? "Predogled: Bled" : gpsStatus === "ready" ? "V živo" : "Iščem GPS..."}
             </span>
@@ -987,11 +979,19 @@ export default function App() {
             <button
               type="button"
               onClick={handleCaptureAndIdentify}
-              className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#e5a93c] px-3 text-[11px] font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.97] whitespace-nowrap cursor-pointer sm:px-4 sm:text-xs ${
+              className={`group inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#e5a93c] pl-1.5 pr-3 text-[11px] font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.97] whitespace-nowrap cursor-pointer sm:pr-3.5 sm:text-xs ${
                 isCompactLandscape ? "min-h-[36px]" : "min-h-[42px] sm:min-h-[44px]"
               }`}
             >
-              <Camera className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+              <span className="holo-camera-ring shrink-0 transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
+                <span
+                  className={`holo-camera-ring-inner ${
+                    isCompactLandscape ? "h-5 w-5" : "h-6 w-6"
+                  }`}
+                >
+                  <Camera className={isCompactLandscape ? "h-3 w-3" : "h-3.5 w-3.5"} />
+                </span>
+              </span>
               <span>Prepoznaj</span>
             </button>
 
