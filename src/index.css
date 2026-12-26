@@ -105,9 +105,81 @@ input[type="range"].alpine-slider::-moz-range-thumb {
   animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes titleShimmer {
+  0% {
+    background-position: 180% 50%;
+  }
+  55%, 100% {
+    background-position: -80% 50%;
+  }
+}
+
+.title-shimmer-main {
+  background-image: linear-gradient(
+    110deg,
+    #f4f2ed 0%,
+    #f4f2ed 38%,
+    #ffe5a3 50%,
+    #f4f2ed 62%,
+    #f4f2ed 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleShimmer 6s ease-in-out infinite;
+}
+
+.title-shimmer-accent {
+  background-image: linear-gradient(
+    110deg,
+    #e5a93c 0%,
+    #e5a93c 36%,
+    #fff3cf 50%,
+    #e5a93c 64%,
+    #e5a93c 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleShimmer 6s ease-in-out infinite;
+  animation-delay: 0.35s;
+}
+
+@keyframes ctaBorderPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(229, 169, 60, 0.5), 0 0 10px rgba(229, 169, 60, 0.14);
+    border-color: rgba(255, 228, 158, 0.72);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(229, 169, 60, 0), 0 0 18px rgba(229, 169, 60, 0.32);
+    border-color: rgba(255, 240, 196, 0.98);
+  }
+}
+
+.animate-cta-pulse {
+  animation: ctaBorderPulse 2.8s ease-in-out infinite;
+}
+
+.animate-cta-pulse:disabled {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-sheet-in {
+  .animate-sheet-in,
+  .animate-cta-pulse,
+  .title-shimmer-main,
+  .title-shimmer-accent {
     animation: none;
+  }
+  .title-shimmer-main {
+    color: #f4f2ed;
+    background-image: none;
+  }
+  .title-shimmer-accent {
+    color: #e5a93c;
+    background-image: none;
   }
   * {
     scroll-behavior: auto !important;

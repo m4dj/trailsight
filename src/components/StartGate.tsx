@@ -32,9 +32,9 @@ export function StartGate({
 
       {/* Minimal top bar */}
       <header className="relative z-10 flex items-center justify-between gap-3 px-5 pt-safe md:px-10 md:pt-7">
-        <span className="font-display text-xl font-semibold tracking-tight text-[#f4f2ed] whitespace-nowrap shrink-0">
-          TrailSight{" "}
-          <span className="font-sans text-xs font-medium text-[#e5a93c]">
+        <span className="font-display text-xl font-semibold tracking-tight whitespace-nowrap shrink-0 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
+          <span className="title-shimmer-main">TrailSight</span>{" "}
+          <span className="font-sans text-xs font-medium title-shimmer-accent">
             by m4dj
           </span>
         </span>
@@ -73,7 +73,7 @@ export function StartGate({
               type="button"
               onClick={onStartLive}
               disabled={isStarting}
-              className="inline-flex min-h-[48px] items-center justify-start sm:justify-center gap-3 rounded-xl bg-[#e5a93c] px-5 py-3 text-sm font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.98] disabled:opacity-70 whitespace-nowrap shrink-0 cursor-pointer"
+              className="animate-cta-pulse inline-flex min-h-[48px] items-center justify-start sm:justify-center gap-3 rounded-xl border border-[#ffe49e]/75 bg-[#e5a93c] px-5 py-3 text-sm font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.98] disabled:opacity-70 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                 <Camera className="h-4.5 w-4.5" />

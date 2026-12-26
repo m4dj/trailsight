@@ -796,12 +796,12 @@ export default function App() {
         >
           <div className="pointer-events-auto flex items-center gap-3 min-w-0">
             <span
-              className={`font-display font-semibold tracking-tight text-[#f4f2ed] drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] whitespace-nowrap shrink-0 ${
+              className={`font-display font-semibold tracking-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] whitespace-nowrap shrink-0 ${
                 isCompactLandscape ? "text-base" : "text-lg"
               }`}
             >
-              TrailSight{" "}
-              <span className="font-sans text-xs font-medium text-[#e5a93c]">
+              <span className="title-shimmer-main">TrailSight</span>{" "}
+              <span className="font-sans text-xs font-medium title-shimmer-accent">
                 by m4dj
               </span>
             </span>
