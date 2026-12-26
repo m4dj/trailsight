@@ -979,7 +979,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleCaptureAndIdentify}
-              className={`group inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#e5a93c] pl-1.5 pr-3 text-[11px] font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.97] whitespace-nowrap cursor-pointer sm:pr-3.5 sm:text-xs ${
+              className={`group inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#e5a93c]/50 bg-[#7f5a18]/82 pl-1.5 pr-3 text-[11px] font-semibold text-[#fdfaf2] transition-all duration-150 hover:bg-[#966a1e]/90 active:scale-[0.97] whitespace-nowrap cursor-pointer sm:pr-3.5 sm:text-xs ${
                 isCompactLandscape ? "min-h-[36px]" : "min-h-[42px] sm:min-h-[44px]"
               }`}
             >

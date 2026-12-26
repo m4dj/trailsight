@@ -69,7 +69,7 @@ export function StartGate({
               type="button"
               onClick={onStartLive}
               disabled={isStarting}
-              className="group animate-cta-pulse inline-flex min-h-[48px] items-center justify-start sm:justify-center gap-3 rounded-xl border border-[#ffe49e]/75 bg-[#e5a93c] pl-2.5 pr-5 py-2 text-sm font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.98] disabled:opacity-70 whitespace-nowrap shrink-0 cursor-pointer"
+              className="group animate-cta-pulse inline-flex min-h-[48px] items-center justify-start sm:justify-center gap-3 rounded-xl border border-[#e5a93c]/65 bg-[#7f5a18]/80 backdrop-blur-md pl-2.5 pr-5 py-2 text-sm font-semibold text-[#fdfaf2] transition-all duration-150 hover:bg-[#966a1e]/88 active:scale-[0.98] disabled:opacity-70 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="holo-camera-ring shrink-0 transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
                 <span className="holo-camera-ring-inner h-7 w-7">
