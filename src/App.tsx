@@ -147,7 +147,7 @@ export default function App() {
   const [rawPeaks, setRawPeaks] = useState<RawPeak[]>([]);
   const [isLoadingPeaks, setIsLoadingPeaks] = useState(false);
   const [peaksError, setPeaksError] = useState<string | null>(null);
-  const [radiusKm, setRadiusKm] = useState(35);
+  const [radiusKm, setRadiusKm] = useState(25);
   const [minEle, setMinEle] = useState(0);
   const [selectedPeakId, setSelectedPeakId] = useState<string | null>(null);
   const lastFetchedKeyRef = useRef<string | null>(null);

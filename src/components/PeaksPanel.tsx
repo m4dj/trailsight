@@ -105,12 +105,12 @@ export function PeaksPanel({
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-[#a8b2bd]">Radij</span>
           <div className="flex items-center gap-1 rounded-lg bg-[#0e1216] p-0.5">
-            {[15, 35, 60].map((r) => (
+            {[15, 25, 40, 60].map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => onChangeRadiusKm(r)}
-                className={`min-h-[32px] rounded-md px-2.5 text-xs font-mono tabular-nums transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[32px] rounded-md px-2 text-xs font-mono tabular-nums transition-colors whitespace-nowrap cursor-pointer ${
                   radiusKm === r
                     ? "bg-[#e5a93c] text-[#0e1216] font-semibold"
                     : "text-[#a8b2bd] hover:text-[#f4f2ed]"

@@ -203,12 +203,12 @@ async function createServer() {
     };
   }
 
-  // GET /api/peaks?lat=46.37&lng=14.10&radiusKm=35
+  // GET /api/peaks?lat=46.37&lng=14.10&radiusKm=25
   app.get("/api/peaks", async (req, res) => {
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
-    const rawRadius = Number(req.query.radiusKm || 35);
-    const radiusKm = Math.max(5, Math.min(60, Number.isFinite(rawRadius) ? rawRadius : 35));
+    const rawRadius = Number(req.query.radiusKm || 25);
+    const radiusKm = Math.max(5, Math.min(60, Number.isFinite(rawRadius) ? rawRadius : 25));
 
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
       res.status(400).json({ error: "Neveljavne GPS koordinate." });
