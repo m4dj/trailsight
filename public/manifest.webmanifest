@@ -6,7 +6,7 @@
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "theme_color": "#0e1216",
   "background_color": "#0e1216",
   "lang": "sl",

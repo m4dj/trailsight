@@ -108,25 +108,27 @@ export function CameraOverlay({
     return ticks;
   }, [headingDeg, fovDeg]);
 
+  const isCompactLandscape =
+    containerSize.w > containerSize.h && containerSize.h > 0 && containerSize.h <= 540;
+
   // Project and stagger peak labels horizontally/vertically to avoid overlaps
   const positionedPeaks = useMemo<PositionedPeak[]>(() => {
     const halfFov = fovDeg / 2;
     const inView = visiblePeaks
       .filter((p) => Math.abs(p.relativeAngleDeg) <= halfFov + 4)
-      // Prioritize closer/higher/selected peaks
+      // Deterministic priority prevents markers from hopping rows while panning
       .sort((a, b) => {
-        if (a.id === selectedPeakId) return -1;
-        if (b.id === selectedPeakId) return 1;
         const scoreA = (a.ele ?? 600) - a.distanceKm * 18 + (a.kind === "peak" ? 200 : 0);
         const scoreB = (b.ele ?? 600) - b.distanceKm * 18 + (b.kind === "peak" ? 200 : 0);
         return scoreB - scoreA;
       })
-      .slice(0, 14);
+      .slice(0, isCompactLandscape ? 12 : 14);
 
-    // Greedy row allocation to prevent label collisions (max 4 staggered rows)
-    const rowOccupied: Array<Array<number>> = [[], [], [], []];
+    // Greedy row allocation to prevent label collisions
+    const maxRows = isCompactLandscape ? 3 : 4;
+    const rowOccupied: Array<Array<number>> = Array.from({ length: maxRows }, () => []);
     const placed: PositionedPeak[] = [];
-    const minSpacingPercent = 13.5;
+    const minSpacingPercent = isCompactLandscape ? 11.5 : 13.5;
 
     for (const peak of inView) {
       const xPercent = 50 + (peak.relativeAngleDeg / fovDeg) * 100;
@@ -150,7 +152,7 @@ export function CameraOverlay({
     }
 
     return placed;
-  }, [visiblePeaks, fovDeg, selectedPeakId]);
+  }, [visiblePeaks, fovDeg, selectedPeakId, isCompactLandscape]);
 
   // Panorama horizontal shift synced to heading for Demo Preview (centered at Triglav ~274° WNW)
   const previewBgPositionX = useMemo(() => {
@@ -224,8 +226,12 @@ export function CameraOverlay({
 
       {/* Compass ribbon near top of viewfinder */}
       {mode === "peaks" && (
-        <div className="pointer-events-none absolute inset-x-0 top-14 z-20 mx-auto max-w-3xl px-4">
-          <div className="relative h-9 overflow-hidden">
+        <div
+          className={`pointer-events-none absolute inset-x-0 z-20 mx-auto max-w-4xl px-4 ${
+            isCompactLandscape ? "top-11" : "top-14"
+          }`}
+        >
+          <div className={`relative overflow-hidden ${isCompactLandscape ? "h-7" : "h-9"}`}>
             {/* Center bearing caret */}
             <div className="absolute left-1/2 top-0 z-10 h-3 w-px -translate-x-1/2 bg-[#e5a93c]" />
             {compassTicks.map((t) => (
@@ -278,12 +284,12 @@ export function CameraOverlay({
           {positionedPeaks.map(({ peak, xPercent, row }) => {
             const isSelected = peak.id === selectedPeakId;
             const stemBottomPercent = 100 - horizonTopPercent + 1.5;
-            const labelOffsetPx = 46 + row * 48;
+            const labelOffsetPx = isCompactLandscape ? 24 + row * 38 : 46 + row * 48;
 
             return (
               <div
                 key={peak.id}
-                className="absolute transition-[left] duration-75 will-change-[left]"
+                className="absolute will-change-[left]"
                 style={{
                   left: `${xPercent}%`,
                   bottom: `${stemBottomPercent}%`,
@@ -360,7 +366,13 @@ export function CameraOverlay({
 
       {/* Subtle hint for dragging in preview mode */}
       {isPreviewMode && mode === "peaks" && (
-        <div className="pointer-events-none absolute bottom-[calc(4.7rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 text-[11px] font-medium text-[#f4f2ed]/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] whitespace-nowrap">
+        <div
+          className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 text-[11px] font-medium text-[#f4f2ed]/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] whitespace-nowrap ${
+            isCompactLandscape
+              ? "bottom-14"
+              : "bottom-[calc(4.7rem+env(safe-area-inset-bottom))]"
+          }`}
+        >
           Povleci levo ali desno za obračanje razgleda
         </div>
       )}

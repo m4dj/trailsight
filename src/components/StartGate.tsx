@@ -47,18 +47,18 @@ export function StartGate({
       </header>
 
       {/* Main editorial launch block: headline in upper sky, open mountain horizon, compact controls below */}
-      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between px-6 pb-8 pt-6 md:px-10 md:pb-12 md:pt-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between px-6 pb-8 pt-6 md:px-10 md:pb-12 md:pt-8 landscape:pb-4 landscape:pt-3">
         <div className="max-w-2xl">
-          <p className="mb-2 text-xs font-medium text-[#e5a93c] sm:text-sm drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
+          <p className="mb-2 text-xs font-medium text-[#e5a93c] sm:text-sm drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] landscape:mb-1">
             Gorski razglednik in prepoznava narave
           </p>
-          <h1 className="font-display text-[clamp(1.85rem,4.4vw,3.35rem)] font-semibold leading-[1.08] tracking-tight text-[#f4f2ed] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] [text-wrap:balance]">
+          <h1 className="font-display text-[clamp(1.85rem,4.4vw,3.35rem)] font-semibold leading-[1.08] tracking-tight text-[#f4f2ed] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] [text-wrap:balance] landscape:text-[clamp(1.45rem,3.6vw,2.6rem)]">
             Usmeri kamero. Spoznaj vrhove in rastline pred seboj.
           </h1>
         </div>
 
-        <div className="max-w-2xl">
-          <p className="max-w-xl text-[13px] leading-relaxed text-[#f4f2ed]/82 sm:text-sm md:text-[15px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
+        <div className="max-w-2xl landscape:max-w-4xl">
+          <p className="max-w-xl text-[13px] leading-relaxed text-[#f4f2ed]/82 sm:text-sm md:text-[15px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] landscape:max-w-2xl landscape:text-xs landscape:leading-snug">
             S pomočjo GPS koordinat in kompasa prikaže imena bližnjih gora, koč in razglednih točk v živo. Za cvetlico, drevo ali gobo pa z enim dotikom dobiš ime in opis.
           </p>
 

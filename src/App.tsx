@@ -27,12 +27,12 @@ import type {
   SavedDiscovery,
 } from "./types.ts";
 import {
+  angularDiffDeg,
   cardinalDirectionSl,
   enrichPeaks,
   formatCoords,
   formatDistanceKm,
   normalizeDeg,
-  smoothHeading,
 } from "./utils/geo.ts";
 import { fetchPeaksDirectFromOverpass } from "./utils/overpass.ts";
 import { APP_VERSION } from "./version.ts";
@@ -174,7 +174,35 @@ export default function App() {
     [rawHeadingDeg, compassOffsetDeg]
   );
 
-  const fovDeg = 58;
+  // Track viewport aspect for dynamic camera FOV and compact landscape phone layout
+  const [viewport, setViewport] = useState<{ w: number; h: number }>(() => ({
+    w: typeof window !== "undefined" ? window.innerWidth : 1280,
+    h: typeof window !== "undefined" ? window.innerHeight : 720,
+  }));
+
+  useEffect(() => {
+    const onResize = () => {
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, []);
+
+  const isCompactLandscape = viewport.w > viewport.h && viewport.h <= 540;
+  const isNarrowPortrait = viewport.w < viewport.h && viewport.w <= 640;
+
+  // Dynamic horizontal field-of-view matching portrait vs landscape phone optics
+  const fovDeg = isCompactLandscape ? 70 : isNarrowPortrait ? 48 : 58;
+
+  // Smoothing targets for silky compass/tilt updates (avoids high-frequency event jitter)
+  const targetHeadingRef = useRef<number>(274);
+  const smoothedHeadingRef = useRef<number>(274);
+  const targetPitchRef = useRef<number>(0);
+  const smoothedPitchRef = useRef<number>(0);
 
   // Persist log & compass offset
   useEffect(() => {
@@ -277,48 +305,123 @@ export default function App() {
     fetchPeaks(coords, radiusKm);
   }, [hasStarted, coords, radiusKm, fetchPeaks]);
 
-  // Watch device orientation (compass & tilt) in live mode
+  // Watch device orientation (compass & tilt) in live mode using ONE exclusive stream + damped rAF smoothing
   useEffect(() => {
     if (!hasStarted || isPreviewMode) return;
 
-    const handleOrientation = (event: Event) => {
-      const e = event as DeviceOrientationEventWithWebkit;
+    let usingAbsolute = false;
+    let fallbackAttached = false;
+    let rafId = 0;
+
+    const getScreenAngle = () => {
+      if (typeof window.screen?.orientation?.angle === "number") {
+        return window.screen.orientation.angle;
+      }
+      const legacy = (window as unknown as { orientation?: number }).orientation;
+      return typeof legacy === "number" ? legacy : 0;
+    };
+
+    const processEvent = (e: DeviceOrientationEventWithWebkit, isAbsoluteSource: boolean) => {
+      // Never mix relative and absolute streams — that causes markers to jump wildly
+      if (usingAbsolute && !isAbsoluteSource) return;
+
       let heading: number | null = null;
+      const screenAngle = getScreenAngle();
 
       if (typeof e.webkitCompassHeading === "number" && Number.isFinite(e.webkitCompassHeading)) {
         heading = e.webkitCompassHeading;
       } else if (typeof e.alpha === "number" && Number.isFinite(e.alpha)) {
-        // Screen orientation compensation for Android Chrome
-        const screenAngle =
-          typeof window.screen?.orientation?.angle === "number"
-            ? window.screen.orientation.angle
-            : 0;
-        heading = normalizeDeg(360 - e.alpha + screenAngle);
+        if (isAbsoluteSource || e.absolute === true) {
+          heading = normalizeDeg(360 - e.alpha + screenAngle);
+        }
       }
 
       if (heading !== null) {
-        setCompassActive(true);
-        setRawHeadingDeg((prev) => smoothHeading(prev, heading as number, 0.22));
+        setCompassActive((prev) => (prev ? prev : true));
+        // Dead-zone on raw target prevents tiny magnetometer noise spikes
+        if (Math.abs(angularDiffDeg(heading, targetHeadingRef.current)) > 0.35) {
+          targetHeadingRef.current = heading;
+        }
       }
 
-      if (typeof e.beta === "number" && Number.isFinite(e.beta)) {
-        // Phone held upright has beta ≈ 90°
-        setPitchDeg((prev) => prev * 0.8 + (e.beta! - 90) * 0.2);
+      // Landscape-aware tilt pitch calculation
+      let rawPitch: number | null = null;
+      if (screenAngle === 90 && typeof e.gamma === "number" && Number.isFinite(e.gamma)) {
+        rawPitch = -e.gamma - 90;
+        if (rawPitch < -90) rawPitch += 180;
+        if (rawPitch > 90) rawPitch -= 180;
+      } else if ((screenAngle === -90 || screenAngle === 270) && typeof e.gamma === "number" && Number.isFinite(e.gamma)) {
+        rawPitch = e.gamma - 90;
+        if (rawPitch < -90) rawPitch += 180;
+        if (rawPitch > 90) rawPitch -= 180;
+      } else if (typeof e.beta === "number" && Number.isFinite(e.beta)) {
+        rawPitch = e.beta - 90;
+      }
+
+      if (rawPitch !== null && Math.abs(rawPitch - targetPitchRef.current) > 0.5) {
+        targetPitchRef.current = Math.max(-25, Math.min(25, rawPitch));
       }
     };
 
-    const eventName =
-      "ondeviceorientationabsolute" in window
-        ? "deviceorientationabsolute"
-        : "deviceorientation";
-    window.addEventListener(eventName, handleOrientation, true);
-    if (eventName !== "deviceorientation") {
-      window.addEventListener("deviceorientation", handleOrientation, true);
+    const handleAbsolute = (event: Event) => {
+      usingAbsolute = true;
+      processEvent(event as DeviceOrientationEventWithWebkit, true);
+    };
+
+    const handleFallback = (event: Event) => {
+      processEvent(event as DeviceOrientationEventWithWebkit, false);
+    };
+
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    if ("ondeviceorientationabsolute" in window) {
+      window.addEventListener("deviceorientationabsolute", handleAbsolute, true);
+      // Only attach standard deviceorientation if absolute events never arrive (e.g. iOS Safari)
+      fallbackTimer = setTimeout(() => {
+        if (!usingAbsolute) {
+          fallbackAttached = true;
+          window.addEventListener("deviceorientation", handleFallback, true);
+        }
+      }, 700);
+    } else {
+      fallbackAttached = true;
+      (window as Window).addEventListener("deviceorientation", handleFallback, true);
     }
 
+    // Smooth, optical-grade low-pass damper running in sync with display refresh
+    let lastTime = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Time-based exponential smoothing: calm and rock-steady (≈0.35s settling)
+      const headingFactor = 1 - Math.exp(-3.4 * dt);
+      const pitchFactor = 1 - Math.exp(-2.8 * dt);
+
+      const hDelta = angularDiffDeg(targetHeadingRef.current, smoothedHeadingRef.current);
+      if (Math.abs(hDelta) > 0.15) {
+        const nextHeading = normalizeDeg(smoothedHeadingRef.current + hDelta * headingFactor);
+        smoothedHeadingRef.current = nextHeading;
+        setRawHeadingDeg(nextHeading);
+      }
+
+      const pDelta = targetPitchRef.current - smoothedPitchRef.current;
+      if (Math.abs(pDelta) > 0.15) {
+        const nextPitch = smoothedPitchRef.current + pDelta * pitchFactor;
+        smoothedPitchRef.current = nextPitch;
+        setPitchDeg(nextPitch);
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
     return () => {
-      window.removeEventListener(eventName, handleOrientation, true);
-      window.removeEventListener("deviceorientation", handleOrientation, true);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("deviceorientationabsolute", handleAbsolute, true);
+      if (fallbackAttached) {
+        window.removeEventListener("deviceorientation", handleFallback, true);
+      }
     };
   }, [hasStarted, isPreviewMode]);
 
@@ -408,13 +511,20 @@ export default function App() {
     setCoords(PREVIEW_ORIGIN);
     setGpsStatus("ready");
     setRawHeadingDeg(274); // Looking toward Triglav & Julian Alps from Bled
+    targetHeadingRef.current = 274;
+    smoothedHeadingRef.current = 274;
     setCompassActive(false);
     setRawPeaks(PREVIEW_FALLBACK_PEAKS);
     setHasStarted(true);
   };
 
   const handlePanHeading = useCallback((deltaDeg: number) => {
-    setRawHeadingDeg((prev) => normalizeDeg(prev + deltaDeg));
+    setRawHeadingDeg((prev) => {
+      const next = normalizeDeg(prev + deltaDeg);
+      targetHeadingRef.current = next;
+      smoothedHeadingRef.current = next;
+      return next;
+    });
   }, []);
 
   // Compute enriched & filtered peaks
@@ -547,7 +657,10 @@ export default function App() {
     setMode("peaks");
     // In preview/manual mode, smoothly point view toward selected peak
     if (isPreviewMode || !compassActive) {
-      setRawHeadingDeg(normalizeDeg(peak.bearingDeg - compassOffsetDeg));
+      const next = normalizeDeg(peak.bearingDeg - compassOffsetDeg);
+      targetHeadingRef.current = next;
+      smoothedHeadingRef.current = next;
+      setRawHeadingDeg(next);
     }
     setMobileDrawerOpen(false);
   };
@@ -624,10 +737,18 @@ export default function App() {
           pitchDeg={pitchDeg}
         />
 
-        {/* Compact top overlay header (1 line, clean typographic telemetry) */}
-        <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-4 px-4 pt-safe">
+        {/* Compact top overlay header (1 line, clean typographic telemetry, adapts for landscape phones) */}
+        <header
+          className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-4 pt-safe ${
+            isCompactLandscape ? "h-11" : "h-14"
+          }`}
+        >
           <div className="pointer-events-auto flex items-center gap-3 min-w-0">
-            <span className="font-display text-lg font-semibold tracking-tight text-[#f4f2ed] drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] whitespace-nowrap shrink-0">
+            <span
+              className={`font-display font-semibold tracking-tight text-[#f4f2ed] drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] whitespace-nowrap shrink-0 ${
+                isCompactLandscape ? "text-base" : "text-lg"
+              }`}
+            >
               TrailSight{" "}
               <span className="font-sans text-xs font-medium text-[#e5a93c]">
                 by m4dj
@@ -638,12 +759,20 @@ export default function App() {
             </span>
           </div>
 
-          {/* Center live compass readout */}
-          <div className="pointer-events-none flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums text-[#f4f2ed] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] whitespace-nowrap shrink-0">
-            <span className="text-[#e5a93c]">{Math.round(effectiveHeading)}°</span>
-            <span>{cardinalDirectionSl(effectiveHeading)}</span>
-            {coords && (
-              <span className="hidden md:inline font-normal text-[#f4f2ed]/70 ml-2">
+          {/* Center live compass & coordinates readout */}
+          <div className="pointer-events-none flex items-center gap-2 font-mono text-xs font-semibold tabular-nums text-[#f4f2ed] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] whitespace-nowrap shrink-0">
+            <span>
+              <span className="text-[#e5a93c]">{Math.round(effectiveHeading)}°</span>{" "}
+              {cardinalDirectionSl(effectiveHeading)}
+            </span>
+            {coords && isCompactLandscape && (
+              <span className="font-normal text-[11px] text-[#f4f2ed]/80 border-l border-[#f4f2ed]/25 pl-2">
+                {formatCoords(coords.lat, coords.lng)}
+                {coords.altitude ? ` · ${Math.round(coords.altitude)} m` : ""}
+              </span>
+            )}
+            {coords && !isCompactLandscape && (
+              <span className="hidden md:inline font-normal text-[#f4f2ed]/70 ml-1">
                 {peaksInViewCount} v kadru
               </span>
             )}
@@ -691,7 +820,13 @@ export default function App() {
 
         {/* Selected Peak info card floating above bottom controls */}
         {selectedPeak && mode === "peaks" && (
-          <div className="animate-sheet-in absolute bottom-24 left-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl border border-[#f4f2ed]/15 bg-[#151b21]/92 p-4 backdrop-blur-md shadow-2xl">
+          <div
+            className={`animate-sheet-in absolute z-30 rounded-2xl border border-[#f4f2ed]/15 bg-[#151b21]/92 backdrop-blur-md shadow-2xl ${
+              isCompactLandscape
+                ? "bottom-16 left-4 w-80 p-3"
+                : "bottom-24 left-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 p-4"
+            }`}
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-xs text-[#a8b2bd] font-mono tabular-nums">
@@ -754,14 +889,24 @@ export default function App() {
         )}
 
         {/* Bottom thumb-zone control dock */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-center justify-center px-3 pb-safe pt-2 sm:px-4">
-          <div className="pointer-events-auto flex w-full max-w-md items-center gap-1.5 rounded-2xl border border-[#f4f2ed]/15 bg-[#0e1216]/82 p-1.5 backdrop-blur-md shadow-xl overflow-hidden sm:gap-2">
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-center justify-center px-3 pt-1 sm:px-4 ${
+            isCompactLandscape ? "pb-2" : "pb-safe"
+          }`}
+        >
+          <div
+            className={`pointer-events-auto flex w-full max-w-md items-center gap-1.5 rounded-2xl border border-[#f4f2ed]/15 bg-[#0e1216]/82 backdrop-blur-md shadow-xl overflow-hidden sm:gap-2 ${
+              isCompactLandscape ? "p-1" : "p-1.5"
+            }`}
+          >
             {/* Mode segmented toggle */}
             <div className="flex min-w-0 flex-1 items-center gap-0.5 rounded-xl bg-white/6 p-0.5 sm:gap-1">
               <button
                 type="button"
                 onClick={() => setMode("peaks")}
-                className={`flex min-h-[42px] min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer sm:min-h-[44px] sm:gap-1.5 sm:px-3 sm:text-xs ${
+                className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer sm:gap-1.5 sm:px-3 sm:text-xs ${
+                  isCompactLandscape ? "min-h-[36px]" : "min-h-[42px] sm:min-h-[44px]"
+                } ${
                   mode === "peaks"
                     ? "bg-[#f4f2ed] text-[#0e1216]"
                     : "text-[#c8d0d8] hover:text-[#f4f2ed]"
@@ -774,7 +919,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setMode("nature")}
-                className={`flex min-h-[42px] min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer sm:min-h-[44px] sm:gap-1.5 sm:px-3 sm:text-xs ${
+                className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer sm:gap-1.5 sm:px-3 sm:text-xs ${
+                  isCompactLandscape ? "min-h-[36px]" : "min-h-[42px] sm:min-h-[44px]"
+                } ${
                   mode === "nature"
                     ? "bg-[#f4f2ed] text-[#0e1216]"
                     : "text-[#c8d0d8] hover:text-[#f4f2ed]"
@@ -789,7 +936,9 @@ export default function App() {
             <button
               type="button"
               onClick={handleCaptureAndIdentify}
-              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#e5a93c] px-3 text-[11px] font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.97] whitespace-nowrap cursor-pointer sm:min-h-[44px] sm:px-4 sm:text-xs"
+              className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#e5a93c] px-3 text-[11px] font-semibold text-[#0e1216] transition-transform duration-150 hover:bg-[#efc062] active:scale-[0.97] whitespace-nowrap cursor-pointer sm:px-4 sm:text-xs ${
+                isCompactLandscape ? "min-h-[36px]" : "min-h-[42px] sm:min-h-[44px]"
+              }`}
             >
               <Camera className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               <span>Prepoznaj</span>
@@ -801,7 +950,9 @@ export default function App() {
               onClick={() => fileInputRef.current?.click()}
               aria-label="Naloži sliko iz galerije"
               title="Naloži sliko iz galerije"
-              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-[#f4f2ed]/15 bg-white/6 text-[#f4f2ed] transition-colors hover:bg-white/14 cursor-pointer sm:h-[44px] sm:w-[44px]"
+              className={`flex shrink-0 items-center justify-center rounded-xl border border-[#f4f2ed]/15 bg-white/6 text-[#f4f2ed] transition-colors hover:bg-white/14 cursor-pointer ${
+                isCompactLandscape ? "h-[36px] w-[36px]" : "h-[42px] w-[42px] sm:h-[44px] sm:w-[44px]"
+              }`}
             >
               <Upload className="h-4 w-4" />
             </button>
